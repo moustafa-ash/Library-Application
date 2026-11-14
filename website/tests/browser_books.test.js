@@ -16,7 +16,8 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
         for (const width of [1366, 360]) {
             await page.setViewportSize({ width, height: 900 });
             for (const route of ['/books/', '/books/add', '/books/1/edit', '/books/1/delete',
-                                 '/authors/', '/authors/add', '/authors/1/edit', '/authors/1/delete']) {
+                                 '/authors/', '/authors/add', '/authors/1/edit', '/authors/1/delete',
+                                 '/library/search', '/library/catalogue', '/library/reports', '/library/loans', '/library/popular', '/library/authors']) {
                 await page.goto(base + route);
                 for (const theme of ['light', 'dark']) {
                     if (await page.locator('html').getAttribute('data-theme') !== theme)

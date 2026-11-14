@@ -1,12 +1,13 @@
 import io
-from decimal import Decimal
-from pathlib import Path
 import tempfile
 import unittest
+from decimal import Decimal
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pymysql
 from app import create_app
+
 from tests import TEST_CONFIG
 from tests.test_images import upload
 
@@ -67,7 +68,7 @@ class BookTests(unittest.TestCase):
         sql, params = self.cursor.execute.call_args.args
         self.assertIn("INSERT INTO BOOK", sql)
         self.assertNotIn("OR 1=1", sql)
-        self.assertEqual(params, ("' OR 1=1 --", Decimal("12.50"), 1, None))
+        self.assertEqual(params, ("' OR 1=1 --", Decimal("12.50"), 1, None, None, None, None))
         self.connection.commit.assert_called_once()
 
     def test_validation_preserves_text_and_never_writes(self):
@@ -98,7 +99,7 @@ class BookTests(unittest.TestCase):
         self.cursor.fetchone.return_value = {**self.book, "cover_filename": old.name}
         self.assertEqual(self.post("/books/1/edit").status_code, 302)
         self.assertTrue(old.exists())
-        self.assertEqual(self.cursor.execute.call_args.args[1][-2], old.name)
+        self.assertEqual(self.cursor.execute.call_args.args[1][3], old.name)
         self.assertEqual(self.post("/books/1/edit", cover=(upload().stream, "new.png")).status_code, 302)
         self.assertFalse(old.exists())
         new = self.files()[0]

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "books/_cover.html" import cover %}
+{% block title %}Catalogue{% endblock %}
+{% block content %}
+<header class="catalogue-heading">
+    <h1>Catalogue</h1>
+    <a class="button button-outline" href="{{ url_for('reports.page', page='search') }}">Search books</a>
+</header>
+<nav class="catalogue-filters" aria-label="Availability">
+    {% for value, label in [('', 'All books'), ('available', 'Available'), ('loaned', 'On loan')] %}
+    <a href="{{ url_for('reports.page', page='catalogue', availability=value or none) }}"
+       {% if availability == value or (not availability and not value) %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
+{% if books %}
+<ul class="catalogue-list">
+    {% for book in books %}
+    <li class="catalogue-book">
+        <div class="catalogue-cover">{{ cover(book, true, large=true) }}</div>
+        <div class="book-details">
+            <h2>{{ book.title }}</h2>
+            <p class="book-author">{{ book.author }}</p>
+            <p class="book-imprint">{{ book.publisher }}{% if book.publish_year %} · {{ book.publish_year }}{% endif %}</p>
+            <p class="book-metadata">{{ book.category }} · {{ '%.2f'|format(book.price) }}</p>
+            <p class="book-status{% if book.on_loan %} on-loan{% endif %}">{{ 'On loan' if book.on_loan else 'Available' }}</p>
+        </div>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="catalogue-empty">No books match this filter.</p>
+{% endif %}
+<figure class="reading-quote catalogue-quote">
+    <blockquote>“To read well, that is, to read true books in a true spirit, is a noble exercise.”</blockquote>
+    <figcaption><a href="https://www.gutenberg.org/ebooks/205">Henry David Thoreau, <cite>Walden</cite></a></figcaption>
+</figure>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% set title = {'search':'Search books','popular':'Most borrowed','authors':'Authors and books'}.get(page, page|capitalize) %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="catalogue-heading"><h1>{{ title }}</h1><a class="button button-outline" href="{{ url_for('home') }}">Home</a></header>
+{% if page == 'search' %}
+<form method="get" class="error-sheet search-form">
+  <div class="field"><label for="keyword">Title keyword</label><input id="keyword" name="keyword" value="{{ request.args.get('keyword', '') }}"></div>
+  <div class="field"><label for="min_price">Minimum price</label><input id="min_price" name="min_price" type="number" min="0" step="0.01" value="{{ request.args.get('min_price', '') }}"></div>
+  <div class="field"><label for="max_price">Maximum price</label><input id="max_price" name="max_price" type="number" min="0" step="0.01" value="{{ request.args.get('max_price', '') }}"></div>
+  <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.category_id }}" {% if request.args.get('category') == category.category_id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></div>
+  {% if errors %}<ul class="form-errors" role="alert">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+  <button class="button button-primary" type="submit">Search</button>
+</form>
+{% endif %}
+{% for heading, rows in sections %}
+<section class="report-section"><h2>{{ heading }}</h2>
+{% if rows %}<div class="table-scroll" tabindex="0" role="region" aria-label="{{ heading }} table"><table class="data-table"><thead><tr>{% for column in rows[0] %}<th scope="col">{{ column|replace('_', ' ')|capitalize }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for value in row.values() %}<td>{{ value if value is not none else 'Unspecified' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p>No results found.</p>{% endif %}
+</section>{% endfor %}
+{% endblock %}

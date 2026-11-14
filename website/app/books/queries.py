@@ -9,7 +9,7 @@ def list_books(connection):
 
 def get_book(connection, book_id, *, lock=False):
     with connection.cursor() as cursor:
-        cursor.execute("SELECT book_id, title, price, author_id, cover_filename FROM BOOK "
+        cursor.execute("SELECT book_id, title, price, author_id, cover_filename, publish_year, publisher_id, category_id FROM BOOK "
                        "WHERE book_id = %s" + (" FOR UPDATE" if lock else ""), (book_id,))
         return cursor.fetchone()
 
@@ -26,16 +26,24 @@ def author_exists(connection, author_id):
         return cursor.fetchone() is not None
 
 
-def insert_book(connection, title, price, author_id, cover_filename):
+def insert_book(connection, title, price, author_id, cover_filename, publish_year=None, publisher_id=None, category_id=None):
     with connection.cursor() as cursor:
-        cursor.execute("INSERT INTO BOOK (title, price, author_id, cover_filename) VALUES (%s, %s, %s, %s)",
-                       (title, price, author_id, cover_filename))
+        cursor.execute("INSERT INTO BOOK (title, price, author_id, cover_filename, publish_year, publisher_id, category_id) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                       (title, price, author_id, cover_filename, publish_year, publisher_id, category_id))
 
 
-def update_book(connection, book_id, title, price, author_id, cover_filename):
+def update_book(connection, book_id, title, price, author_id, cover_filename, publish_year=None, publisher_id=None, category_id=None):
     with connection.cursor() as cursor:
-        cursor.execute("UPDATE BOOK SET title = %s, price = %s, author_id = %s, cover_filename = %s "
-                       "WHERE book_id = %s", (title, price, author_id, cover_filename, book_id))
+        cursor.execute("UPDATE BOOK SET title = %s, price = %s, author_id = %s, cover_filename = %s, publish_year = %s, publisher_id = %s, category_id = %s "
+                       "WHERE book_id = %s", (title, price, author_id, cover_filename, publish_year, publisher_id, category_id, book_id))
+
+
+def list_lookups(connection):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT publisher_id, name FROM PUBLISHER ORDER BY name, publisher_id")
+        publishers = cursor.fetchall()
+        cursor.execute("SELECT category_id, name FROM CATEGORY ORDER BY name, category_id")
+        return publishers, cursor.fetchall()
 
 
 def delete_book(connection, book_id):

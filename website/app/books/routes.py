@@ -77,9 +77,23 @@ def form(book_id=None):
                 if book is None:
                     abort(404)
             authors = queries.list_authors(connection)
+            publishers, categories = queries.list_lookups(connection)
             try:
                 if request.method == "POST":
                     title, price, author_id, errors = _validate()
+                    details = []
+                    for field, choices in (("publish_year", None), ("publisher_id", publishers), ("category_id", categories)):
+                        raw = request.form.get(field, "").strip()
+                        try:
+                            value = int(raw) if raw else None
+                            if value is not None and (value < 1 or value > (9999 if choices is None else 2147483647)):
+                                raise ValueError
+                            if value is not None and choices is not None and not any(row.get(field) == value for row in choices):
+                                raise ValueError
+                        except ValueError:
+                            errors.append(f"Choose a valid {field.replace('_', ' ')}.")
+                            value = None
+                        details.append(value)
                     if author_id is not None and not queries.author_exists(connection, author_id):
                         errors.append("Choose an existing author.")
                     if not errors:
@@ -90,9 +104,9 @@ def form(book_id=None):
                             new_filename = save_image(cover, "books")
                         filename = new_filename or old_filename
                         if book is None:
-                            queries.insert_book(connection, title, price, author_id, filename)
+                            queries.insert_book(connection, title, price, author_id, filename, *details)
                         else:
-                            queries.update_book(connection, book_id, title, price, author_id, filename)
+                            queries.update_book(connection, book_id, title, price, author_id, filename, *details)
                         connection.commit()
                     else:
                         connection.rollback()
@@ -115,7 +129,7 @@ def form(book_id=None):
             _cleanup(old_filename)
         flash("Book saved.", "success")
         return redirect(url_for("books.index"))
-    return _render("form.html", book=book, authors=authors, errors=errors)
+    return _render("form.html", book=book, authors=authors, publishers=publishers, categories=categories, errors=errors)
 
 
 @books.route("/<int:book_id>/delete", methods=["GET", "POST"])

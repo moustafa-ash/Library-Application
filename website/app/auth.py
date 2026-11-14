@@ -1,5 +1,5 @@
-from functools import wraps
 import re
+from functools import wraps
 
 import bcrypt
 import pymysql
@@ -14,8 +14,11 @@ from flask import (
 )
 
 from .db import get_connection
+from .quotes import next_quote
 
 auth = Blueprint("auth", __name__)
+
+
 def login_required(view):
     @wraps(view)
     def wrapped_view(*args, **kwargs):
@@ -85,7 +88,10 @@ def register():
                     errors.append("Unable to register right now. Please try again.")
 
             else:
+                quote_index = session.get("quote_index")
                 session.clear()
+                if quote_index is not None:
+                    session["quote_index"] = quote_index
                 session["user_id"] = user_id
                 session["name"] = name
                 current_app.session_interface.regenerate(session)
@@ -138,13 +144,16 @@ def login():
                 if not password_matches:
                     errors.append("Invalid email or password")
                 else:
+                    quote_index = session.get("quote_index")
                     session.clear()
+                    if quote_index is not None:
+                        session["quote_index"] = quote_index
                     session["user_id"] = user["user_id"]
                     session["name"] = user["name"]
                     current_app.session_interface.regenerate(session)
                     return redirect(url_for("home"))
 
-    return render_template("auth/login.html", errors=errors)
+    return render_template("auth/login.html", errors=errors, quote=next_quote("login"))
 
 
 @auth.post("/logout")

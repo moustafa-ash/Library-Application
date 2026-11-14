@@ -12,12 +12,17 @@
         <div class="field"><label for="price">Price</label><input id="price" name="price" type="number" min="0" max="99999999.99" step="0.01" required value="{{ request.form.get('price', book.price if book else '') }}"></div>
         <div class="field"><label for="author_id">Author</label>
             {% set selected = request.form.get('author_id', book.author_id|string if book else '') %}
-            <select id="author_id" name="author_id" required style="min-height: 48px; width: 100%; font: inherit; color: var(--ink); background: var(--sheet);">
+            <select id="author_id" name="author_id" required>
                 <option value="">Choose an author</option>
                 {% for author in authors %}<option value="{{ author.author_id }}"{% if selected == author.author_id|string %} selected{% endif %}>{{ author.name }} (ID {{ author.author_id }})</option>{% endfor %}
             </select>
-            {% if not authors %}<p class="field-help">No authors are available. Complete the author setup first.</p>{% endif %}
+            {% if not authors %}<p class="field-help">No authors are available. <a href="{{ url_for('authors.form') }}">Add an author first.</a></p>{% endif %}
         </div>
+        <div class="field"><label for="publish_year">Publication year (optional)</label><input id="publish_year" name="publish_year" type="number" min="1" max="9999" value="{{ request.form.get('publish_year', book.publish_year if book and book.publish_year is not none else '') }}"></div>
+        {% for field, label, choices in [('publisher_id','Publisher',publishers),('category_id','Category',categories)] %}
+        {% set selected = request.form.get(field, book[field]|string if book and book[field] is not none else '') %}
+        <div class="field"><label for="{{ field }}">{{ label }} (optional)</label><select id="{{ field }}" name="{{ field }}"><option value="">Unspecified</option>{% for choice in choices %}<option value="{{ choice[field] }}" {% if selected == choice[field]|string %}selected{% endif %}>{{ choice.name }}</option>{% endfor %}</select></div>
+        {% endfor %}
         <div class="field"><label for="cover">Cover (optional)</label><input id="cover" name="cover" type="file" accept=".jpg,.jpeg,.png,.webp" aria-describedby="cover-help">
             <p id="cover-help" class="field-help">JPG, PNG, or WebP; at most 5 MiB and 20 million pixels. Leave empty to keep an existing cover. After an error, select the file again.</p>
         </div>

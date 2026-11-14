@@ -11,6 +11,8 @@ from .authors import authors
 from .books import books
 from .config import load_config, validate_config
 from .media import media
+from .quotes import next_quote
+from .reports import reports
 
 
 def create_app(test_config=None):
@@ -30,6 +32,7 @@ def create_app(test_config=None):
     app.register_blueprint(books)
     app.register_blueprint(authors)
     app.register_blueprint(media)
+    app.register_blueprint(reports)
     if app.config.get("MAX_CONTENT_LENGTH") is None:
         app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 
@@ -56,7 +59,7 @@ def create_app(test_config=None):
     @app.get("/")
     @login_required
     def home():
-        return render_template("home.html")
+        return render_template("home.html", quote=next_quote("home"))
 
     @app.errorhandler(404)
     def not_found(error):
@@ -70,7 +73,9 @@ def create_app(test_config=None):
     @app.errorhandler(413)
     def request_too_large(error):
         return render_template(
-            "error.html", code=413, heading="Upload is too large",
+            "error.html",
+            code=413,
+            heading="Upload is too large",
             message="Choose an image no larger than 5 MiB. The complete form request must be under 6 MiB.",
         ), 413
 

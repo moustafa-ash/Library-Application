@@ -13,7 +13,10 @@ document.addEventListener("error", event => {
 
 // Read before the stylesheet loads to avoid flashing the wrong saved theme.
 try {
-    if (localStorage.getItem("library-theme") === "dark") root.dataset.theme = "dark";
+    const savedTheme = localStorage.getItem("library-theme");
+    root.dataset.theme = savedTheme === "light" || savedTheme === "dark"
+        ? savedTheme
+        : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 } catch {
     // Browser privacy settings may disable storage; the toggle still works.
 }
@@ -24,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const next = root.dataset.theme === "dark" ? "light" : "dark";
         toggle.setAttribute("aria-label", `Switch to ${next} mode`);
         toggle.setAttribute("title", `Switch to ${next} mode`);
+        toggle.querySelector(".theme-label").textContent = next === "dark" ? "Dark" : "Light";
     }
     updateLabel();
     toggle.hidden = false;

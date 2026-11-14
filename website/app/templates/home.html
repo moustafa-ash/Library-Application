@@ -1,11 +1,43 @@
-{% extends "base.html" %}
-{% block title %}Your library{% endblock %}
-{% block page_class %}error-page{% endblock %}
-{% block content %}
-<section class="error-sheet" aria-labelledby="library-heading">
+{% extends "base.html" %} {% block title %}Your library{% endblock %} {% block
+body_class %}library-view{% endblock %} {% block content %}
+<section class="library-home" aria-labelledby="library-heading">
+  <div>
     <h1 id="library-heading">Your library</h1>
-    <p>Welcome, {{ session.get('name') }}.</p>
-    <a class="button button-primary" href="{{ url_for('books.index') }}">Browse books</a>
-    <a class="button button-outline" href="{{ url_for('authors.index') }}">Browse authors</a>
+    <p class="form-intro">Welcome, {{ session.get('name') }}.</p>
+    <div class="recovery-actions">
+      <a
+        class="button button-primary"
+        href="{{ url_for('reports.page', page='catalogue') }}"
+        >Browse the catalogue</a
+      >
+      <a
+        class="button button-outline"
+        href="{{ url_for('reports.page', page='search') }}"
+        >Search books</a
+      >
+    </div>
+  </div>
+  <figure class="reading-quote home-quote">
+    <blockquote>“{{ quote.text }}”</blockquote>
+    <figcaption><a href="{{ quote.url }}">{{ quote.author }}</a></figcaption>
+  </figure>
+</section>
+<section class="library-index" aria-labelledby="library-index-heading">
+  <h2 id="library-index-heading">Explore the library</h2>
+  <ul role="list">
+    {% for href, title in [(url_for('books.index'), 'Browse books'),
+    (url_for('authors.index'), 'Browse authors'), (url_for('reports.page',
+    page='reports'), 'Reports'), (url_for('reports.page', page='loans'),
+    'Loans'), (url_for('reports.page', page='popular'), 'Most borrowed'),
+    (url_for('reports.page', page='authors'), 'Authors and books')] %}
+    <li>
+      <a class="library-link" href="{{ href }}"
+        ><span>{{ title }}</span
+        ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 12h15m-6-6 6 6-6 6" /></svg
+      ></a>
+    </li>
+    {% endfor %}
+  </ul>
 </section>
 {% endblock %}

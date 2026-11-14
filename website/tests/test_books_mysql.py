@@ -1,19 +1,19 @@
 """Opt-in real BOOK/AUTHOR checks using disposable catalog databases."""
 
-from decimal import Decimal
 import os
-from pathlib import Path
 import re
 import tempfile
 import unittest
+from decimal import Decimal
+from pathlib import Path
 from uuid import uuid4
 
 import pymysql
-
 from app import create_app
 from app.config import load_config, validate_config
 from app.db import get_connection
 from app.images import save_image
+
 from tests.test_images import upload
 
 
@@ -70,7 +70,7 @@ class BookMySQLTests(unittest.TestCase):
 
     def test_sql_seeds_foreign_key_and_cascade(self):
         self.assertGreaterEqual(len(self.rows("SELECT * FROM AUTHOR")), 3)
-        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 6)
+        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 10)
         self.assertTrue(all(row["cover_filename"] is None for row in self.rows("SELECT * FROM BOOK")))
         with self.app.app_context(), get_connection() as connection:
             with connection.cursor() as cursor:
@@ -81,14 +81,16 @@ class BookMySQLTests(unittest.TestCase):
                 cursor.execute("DELETE FROM AUTHOR WHERE author_id = %s", (1,))
             connection.commit()
         self.assertFalse(self.rows("SELECT * FROM BOOK WHERE author_id = %s", (1,)))
-        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 4)
+        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 7)
 
     def test_library_schema_types_keys_and_required_country(self):
         columns = self.rows("SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE FROM information_schema.COLUMNS "
                             "WHERE TABLE_SCHEMA = %s", (self.database,))
         actual = {(row["TABLE_NAME"].upper(), row["COLUMN_NAME"]): (row["COLUMN_TYPE"], row["IS_NULLABLE"])
                   for row in columns}
-        self.assertEqual(actual, {
+        self.assertEqual({key: actual[key] for key in {
+            ("AUTHOR", "author_id"), ("AUTHOR", "name"), ("AUTHOR", "country"), ("AUTHOR", "photo_filename"),
+            ("BOOK", "book_id"), ("BOOK", "title"), ("BOOK", "price"), ("BOOK", "author_id"), ("BOOK", "cover_filename")}}, {
             ("AUTHOR", "author_id"): ("int", "NO"), ("AUTHOR", "name"): ("varchar(100)", "NO"),
             ("AUTHOR", "country"): ("varchar(100)", "NO"), ("AUTHOR", "photo_filename"): ("varchar(36)", "YES"),
             ("BOOK", "book_id"): ("int", "NO"), ("BOOK", "title"): ("varchar(255)", "NO"),
@@ -98,7 +100,7 @@ class BookMySQLTests(unittest.TestCase):
         keys = self.rows("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE "
                          "WHERE TABLE_SCHEMA = %s AND CONSTRAINT_NAME = 'PRIMARY'", (self.database,))
         self.assertEqual({(row["TABLE_NAME"].upper(), row["COLUMN_NAME"]) for row in keys},
-                         {("AUTHOR", "author_id"), ("BOOK", "book_id")})
+                         {("AUTHOR", "author_id"), ("BOOK", "book_id"), ("PUBLISHER", "publisher_id"), ("CATEGORY", "category_id"), ("MEMBER", "member_id"), ("LOAN", "loan_id")})
         rules = self.rows("SELECT DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS "
                           "WHERE CONSTRAINT_SCHEMA = %s AND CONSTRAINT_NAME = 'fk_book_author'", (self.database,))
         self.assertEqual(rules[0]["DELETE_RULE"], "CASCADE")
@@ -174,7 +176,7 @@ class BookMySQLTests(unittest.TestCase):
         for values in ({"author_id": "999"}, {"price": "NaN"}, {"title": ""}):
             response = self.post(**values, cover=(upload().stream, "test.png"))
             self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 6)
+        self.assertEqual(len(self.rows("SELECT * FROM BOOK")), 10)
         self.assertEqual(list((self.root / "uploads/books").glob("*")), [])
 
     def test_real_author_delete_cleans_target_assets_and_preserves_other_author(self):
