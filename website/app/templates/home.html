@@ -40,4 +40,12 @@ body_class %}library-view{% endblock %} {% block content %}
     {% endfor %}
   </ul>
 </section>
+<section class="library-index" aria-labelledby="lab5-heading">
+  <h2 id="lab5-heading">Lab 5 reports</h2>
+  <ul role="list">
+    {% for slug, title in lab5_reports %}
+    <li><a class="library-link" href="{{ url_for('reports.page', page=slug) }}">{{ title }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

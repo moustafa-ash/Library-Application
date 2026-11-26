@@ -1,6 +1,10 @@
 import re
+from decimal import Decimal
 from pathlib import Path
 
+import pymysql
+
+from app.reports import LAB4_SQL, LAB5_REPORTS, LAB5_SQL, assignment_query
 from tests import test_books_mysql
 
 
@@ -24,6 +28,8 @@ class Lab4MySQLTests(test_books_mysql.BookMySQLTests):
                             cursor.execute(statement)
                 cursor.execute('SELECT book_id,cover_filename,publish_year,publisher_id,category_id FROM BOOK')
                 self.assertEqual(cursor.fetchone(), (7, 'cover.jpg', None, None, None))
+                cursor.execute('SELECT book_id, author, publisher, category FROM book_details')
+                self.assertEqual(cursor.fetchone(), (7, 'Existing', None, None))
                 cursor.execute('SELECT photo_filename FROM AUTHOR')
                 self.assertEqual(cursor.fetchone()[0], 'photo.jpg')
             finally:
@@ -63,3 +69,82 @@ class Lab4MySQLTests(test_books_mysql.BookMySQLTests):
             cursor.execute('DELETE FROM AUTHOR WHERE author_id=2')
             cursor.execute('SELECT COUNT(*) FROM LOAN WHERE book_id IN (4,5)')
             self.assertEqual(cursor.fetchone()[0], 0)
+
+    def lab5_rows(self, label):
+        return self.rows(assignment_query(label, LAB5_SQL))
+
+    def test_lab5_pages_and_seed_results(self):
+        home = self.client.get("/")
+        for slug, (title, sections) in LAB5_REPORTS.items():
+            with self.subTest(page=slug):
+                path = "/library/" + slug
+                self.assertIn(path.encode(), home.data)
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(title.encode(), response.data)
+                for label, heading in sections:
+                    self.assertIn(heading.encode(), response.data)
+                    self.assertTrue(self.lab5_rows(label))
+
+        prices = self.lab5_rows("F2.1")
+        self.assertEqual([row["price"] for row in prices], [25, 22, 21, 20, 19])
+        self.assertTrue(all(row["library_average_price"] == Decimal("18.75") for row in prices))
+        for new_label, legacy_label in (("F2.2a", "F2.4c"), ("F2.2b", "F2.4b")):
+            self.assertEqual(self.lab5_rows(new_label), self.rows(assignment_query(legacy_label, LAB4_SQL)))
+        self.assertEqual(
+            [(row["category"], row["title"]) for row in self.lab5_rows("F2.3a")],
+            [("Fiction", "Palace of Desire"), ("History", "The Future of Culture"),
+             ("Literature", "Sense and Sensibility")],
+        )
+        self.assertEqual(
+            [row["title"] for row in self.lab5_rows("F2.3b")],
+            ["Palace of Desire", "Sugar Street", "Palace Walk", "Sense and Sensibility", "Mansfield Park"],
+        )
+        self.assertEqual(self.lab5_rows("F2.4a"), [{"average_loans_per_member": Decimal("2.4")}])
+        self.assertEqual([row["loans"] for row in self.lab5_rows("F2.4a-members")], [4, 3, 3])
+        self.assertEqual(self.lab5_rows("F2.6a"), [{"country": name} for name in ("Egypt", "France", "UK", "USA")])
+        self.assertEqual(self.lab5_rows("F2.6b"), [{"country": "Egypt"}, {"country": "UK"}])
+        self.assertEqual(self.lab5_rows("F2.6c"), [{"country": "France"}])
+        self.assertEqual(len(self.lab5_rows("F2.6d")), 10)
+
+        with self.client.session_transaction() as session:
+            session.pop("user_id")
+        for slug in LAB5_REPORTS:
+            with self.subTest(signed_out=slug):
+                response = self.client.get("/library/" + slug)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(response.location.endswith("/login"))
+
+    def test_lab5_reviews_and_tied_prices(self):
+        reviews = {row["title"]: row for row in self.lab5_rows("F2.5a")}
+        self.assertEqual(sum(row["reviews"] for row in reviews.values()), 8)
+        for title, count, rating, label in (
+            ("Palace Walk", 2, "4.5", "Excellent"),
+            ("Palace of Desire", 2, "3.5", "Good"),
+            ("Sugar Street", 2, "2.5", "Fair"),
+            ("Emma", 0, "0", "No review"),
+        ):
+            self.assertEqual(reviews[title], {
+                "title": title, "reviews": count, "average_rating": Decimal(rating), "rating_label": label,
+            })
+        above = self.lab5_rows("F2.5b")
+        self.assertEqual([row["title"] for row in above], ["The Days", "Palace Walk"])
+        self.assertTrue(all(row["overall_average_rating"] == Decimal("3.625") for row in above))
+
+        with self.admin.cursor() as cursor:
+            insert = "INSERT INTO REVIEW (book_id, member_id, rating, review_date) VALUES (%s, %s, %s, '2025-08-01')"
+            for values, error_code in (
+                ((1, 1, 5), 1062), ((1, 2, 0), 3819), ((1, 2, 6), 3819),
+                ((999, 1, 3), 1452), ((1, 999, 3), 1452),
+            ):
+                with self.subTest(review=values):
+                    with self.assertRaises(pymysql.MySQLError) as rejected:
+                        cursor.execute(insert, values)
+                    self.assertEqual(rejected.exception.args[0], error_code)
+            cursor.execute("UPDATE BOOK SET price = 22 WHERE book_id = 3")
+            fiction = [row["title"] for row in self.lab5_rows("F2.3a") if row["category"] == "Fiction"]
+            self.assertEqual(fiction, ["Palace of Desire", "Sugar Street"])
+            cursor.execute("DELETE FROM BOOK WHERE book_id = 1")
+            self.assertFalse(self.rows("SELECT review_id FROM REVIEW WHERE book_id = 1"))
+            cursor.execute("DELETE FROM AUTHOR WHERE author_id = 2")
+            self.assertFalse(self.rows("SELECT review_id FROM REVIEW WHERE book_id IN (4, 5)"))

@@ -1,4 +1,4 @@
-# Library Application — Database Lab 4, Part II
+# Library Application — Database Lab 5, Part II
 
 ## 1. Project description
 
@@ -6,7 +6,7 @@ A shared library application built with **Flask, Jinja, plain CSS, minimal JavaS
 
 Each book belongs to an author. Deleting an author also deletes their books and removes the related image files. Library records are shared between authenticated users.
 
-The library database contains authors, publishers, categories, books, members, and loans. Authentication accounts are stored separately in `registration.users`, so existing Lab 2 accounts can be reused.
+The seven library tables are AUTHOR, PUBLISHER, CATEGORY, BOOK, MEMBER, LOAN, and REVIEW. Each member can review a book once with a rating from 1 to 5. Deleting a book also deletes its reviews. Authentication accounts are stored separately in `registration.users`, so existing Lab 2 accounts can be reused.
 
 ## 2. Contributors
 
@@ -17,7 +17,7 @@ The library database contains authors, publishers, categories, books, members, a
 
 ## 3. Run the project
 
-**Required:** Windows PowerShell, Git, Python 3.14, and MySQL 8.4 with `mysql` on PATH.
+**Required:** Windows PowerShell, Git, Python 3.14, and MySQL 8.0.31 or later with `mysql` on PATH. The test environment uses MySQL 8.4. MySQL 8.0.31 adds support for `INTERSECT` and `EXCEPT`.
 
 ### Step 1 — Clone
 
@@ -80,10 +80,12 @@ SOURCE problem2_DML.sql;
 
 SELECT COUNT(*) AS authors FROM library.AUTHOR;
 SELECT COUNT(*) AS books FROM library.BOOK;
+SELECT COUNT(*) AS reviews FROM library.REVIEW;
+SOURCE problem2_Queries.sql;
 EXIT;
 ```
 
-Expected: **4 authors, 3 publishers, 3 categories, 10 books, 5 members and 12 loans**. In DBeaver, execute the same three files in that order. Run `problem2_Queries.sql` to see the queries for pages F2.1–F2.6.
+Expected: **5 authors, 3 publishers, 3 categories, 10 books, 5 members, 12 loans, and 8 reviews**. In DBeaver, execute the same three files in that order. Run `problem2_Queries.sql` to see the queries for pages F2.1–F2.6.
 
 <details>
 <summary>Existing catalog</summary>
@@ -96,7 +98,7 @@ SOURCE website/database/add_author_country.sql;
 
 Existing countries become `Unknown`; update them through **Browse authors**.
 
-Run `SOURCE problem2_DDL.sql;` to add the Lab 4 tables and book columns. For an existing Lab 3 catalog, run `SOURCE website/database/lab4_lookup.sql;` once to add publisher and category choices. Do not run the full seed file against existing records. Existing books keep their images and have unspecified publisher, category and year until edited. The schema script can be run again safely.
+Run `SOURCE problem2_DDL.sql;` to add the review table and create the bonus view. On a Lab 3 catalogue, the same script also adds the Lab 4 tables and book columns. For an existing Lab 3 catalog, run `SOURCE website/database/lab4_lookup.sql;` once to add publisher and category choices. Do not run the full seed file against existing records. Existing books keep their images and have unspecified publisher, category and year until edited. The schema script can be run again safely.
 
 </details>
 
@@ -113,6 +115,22 @@ Open **<http://127.0.0.1:5000>** and register or log in. Stop Flask with **Ctrl+
 
 From the home page, open **Search books**, **Catalogue**, **Reports**, **Loans**, **Most borrowed**, and **Authors and books**. Search accepts any combination of title, price range and category. The search uses a server-side MySQL prepared statement with bound values.
 
+### Lab 5 reports
+
+Open **Lab 5 reports** from the home page after signing in.
+
+| Page | What it shows |
+| --- | --- |
+| F2.1 Above the average | Books priced above the library average, highest price first |
+| F2.2 Never borrowed | Books and members with no loan history |
+| F2.3 Best of the category | The most expensive books in each category, including ties, and books priced above their category average |
+| F2.4 Active members | Average loans per member, members above that average, and authors with borrowed books |
+| F2.5 Reviews | Review counts, average ratings, rating labels, and books rated above the overall average |
+| F2.6 Countries and people | Distinct, shared, and author-only countries, plus a combined list of authors and members |
+
+F2.1 and F2.3 query the `book_details` view, which joins books to authors, publishers, and categories.
+The Flask pages execute the labeled SELECT statements from `problem2_Queries.sql`.
+
 <details>
 <summary>Tests</summary>
 
@@ -121,7 +139,22 @@ From the home page, open **Search books**, **Catalogue**, **Reports**, **Loans**
 .\.venv\Scripts\python.exe -m unittest discover -s website/tests -t website
 ```
 
-MySQL integration tests require a separately configured disposable test database; otherwise they are skipped. The test summary reports the number skipped.
+To run the full suite, set the following environment variables in the same PowerShell session, then rerun the commands above and run both browser suites. Use a test MySQL account with permission to create and drop disposable schemas. The browser suites require Node.js, Chrome, and Playwright on the Node module search path.
+
+```powershell
+$env:RUN_MYSQL_TESTS = '1'
+$env:RUN_BOOK_MYSQL_TESTS = '1'
+$env:MYSQL_TEST_HOST = '127.0.0.1'
+$env:MYSQL_TEST_PORT = '3306'
+$env:MYSQL_TEST_USER = 'your_test_user'
+$env:MYSQL_TEST_PASSWORD = Read-Host 'Test MySQL password' -MaskInput
+npm install --prefix "$env:TEMP/library-browser" --no-save playwright@1.62.1
+$env:NODE_PATH = "$env:TEMP/library-browser/node_modules"
+.\.venv\Scripts\python.exe website/tests/browser.py
+.\.venv\Scripts\python.exe website/tests/browser_books.py
+```
+
+Without the MySQL flags, unittest skips the integration cases.
 
 </details>
 

@@ -6,7 +6,8 @@ INSERT INTO
 VALUES (1, 'Naguib Mahfouz', 'Egypt'),
     (2, 'Taha Hussein', 'Egypt'),
     (3, 'Jane Austen', 'UK'),
-    (4, 'Ahdaf Soueif', 'Egypt');
+    (4, 'Ahdaf Soueif', 'Egypt'),
+    (5, 'Maryse Conde', 'France');
 
 INSERT INTO
     PUBLISHER (publisher_id, name, country)
@@ -233,3 +234,14 @@ VALUES (
         '2025-08-05',
         '2025-08-11'
     );
+
+INSERT INTO REVIEW (book_id, member_id, rating, review_date)
+VALUES
+    (1, 1, 5, '2025-01-10'),
+    (1, 3, 4, '2025-03-10'),
+    (2, 1, 4, '2025-02-10'),
+    (2, 2, 3, '2025-03-10'),
+    (3, 1, 3, '2025-03-12'),
+    (3, 3, 2, '2025-04-11'),
+    (4, 1, 5, '2025-04-12'),
+    (5, 2, 3, '2025-05-12');

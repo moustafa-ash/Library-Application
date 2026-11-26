@@ -17,8 +17,11 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
             await page.setViewportSize({ width, height: 900 });
             for (const route of ['/books/', '/books/add', '/books/1/edit', '/books/1/delete',
                                  '/authors/', '/authors/add', '/authors/1/edit', '/authors/1/delete',
-                                 '/library/search', '/library/catalogue', '/library/reports', '/library/loans', '/library/popular', '/library/authors']) {
-                await page.goto(base + route);
+                                 '/library/search', '/library/catalogue', '/library/reports', '/library/loans', '/library/popular', '/library/authors',
+                                 '/library/above-average', '/library/never-borrowed',
+                                 '/library/best-of-category', '/library/active-members',
+                                 '/library/reviews', '/library/countries-and-people']) {
+                assert.equal((await page.goto(base + route)).status(), 200, route);
                 for (const theme of ['light', 'dark']) {
                     if (await page.locator('html').getAttribute('data-theme') !== theme)
                         await page.locator('#theme-toggle').click();
@@ -71,7 +74,7 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
         await page.getByRole('button', { name: 'Save author' }).click();
         await page.waitForURL(`${base}/authors/`);
         let authorRow = page.getByRole('row').filter({ hasText: 'Browser author' });
-        const authorEdit = await authorRow.getByRole('link', { name: 'Edit', exact: true }).getAttribute('href');
+        const authorEdit = await authorRow.getByRole('link', { name: 'Edit Browser author', exact: true }).getAttribute('href');
         const authorId = authorEdit.match(/\/authors\/(\d+)\/edit$/)[1];
         await page.goto(base + authorEdit);
         let oldPhoto = await page.locator('main img').getAttribute('src');
@@ -106,7 +109,7 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
         const cascadeRow = page.getByRole('row').filter({ hasText: 'Cascade browser book' });
         const cascadeCover = await cascadeRow.locator('img').getAttribute('src');
         await page.goto(`${base}/authors/`);
-        await authorRow.getByRole('link', { name: 'Delete', exact: true }).click();
+        await authorRow.getByRole('link', { name: 'Delete Edited browser author', exact: true }).click();
         await page.getByRole('button', { name: 'Delete author and books', exact: true }).click();
         await page.waitForURL(`${base}/authors/`);
         assert.equal(await authorRow.count(), 0);
@@ -133,7 +136,7 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
         assert.ok(await fallback.getByRole('cell', { name: 'No JavaScript book', exact: true }).isVisible());
         await noJS.close();
         assert.deepEqual(errors, []);
-        console.log('PASS: books/authors desktop/360px, both themes, CRUD, cover/photo retention/replacement, author cascade/file cleanup, and no-JavaScript forms. Production media endpoint verified.');
+        console.log('PASS: books, authors, and reports on desktop/360px, both themes, CRUD, cover/photo retention/replacement, author cascade/file cleanup, and no-JavaScript forms. Production media endpoint verified.');
     } finally {
         await browser.close();
     }

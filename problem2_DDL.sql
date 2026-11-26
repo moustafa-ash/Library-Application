@@ -149,3 +149,33 @@ CREATE TABLE IF NOT EXISTS LOAN (
     CONSTRAINT fk_loan_book FOREIGN KEY (book_id) REFERENCES BOOK (book_id) ON DELETE CASCADE,
     CONSTRAINT fk_loan_member FOREIGN KEY (member_id) REFERENCES MEMBER (member_id)
 ) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS REVIEW (
+    review_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    book_id INT NOT NULL,
+    member_id INT NOT NULL,
+    rating TINYINT NOT NULL,
+    review_date DATE NOT NULL,
+    CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5),
+    CONSTRAINT uq_review_book_member UNIQUE (book_id, member_id),
+    CONSTRAINT fk_review_book FOREIGN KEY (book_id) REFERENCES BOOK (book_id) ON DELETE CASCADE,
+    CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES MEMBER (member_id)
+) ENGINE = InnoDB;
+
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW book_details AS
+SELECT
+    b.book_id,
+    b.title,
+    b.price,
+    b.publish_year,
+    b.cover_filename,
+    b.author_id,
+    a.name AS author,
+    b.publisher_id,
+    p.name AS publisher,
+    b.category_id,
+    c.name AS category
+FROM BOOK b
+JOIN AUTHOR a ON a.author_id = b.author_id
+LEFT JOIN PUBLISHER p ON p.publisher_id = b.publisher_id
+LEFT JOIN CATEGORY c ON c.category_id = b.category_id;

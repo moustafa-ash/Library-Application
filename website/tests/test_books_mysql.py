@@ -100,7 +100,7 @@ class BookMySQLTests(unittest.TestCase):
         keys = self.rows("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE "
                          "WHERE TABLE_SCHEMA = %s AND CONSTRAINT_NAME = 'PRIMARY'", (self.database,))
         self.assertEqual({(row["TABLE_NAME"].upper(), row["COLUMN_NAME"]) for row in keys},
-                         {("AUTHOR", "author_id"), ("BOOK", "book_id"), ("PUBLISHER", "publisher_id"), ("CATEGORY", "category_id"), ("MEMBER", "member_id"), ("LOAN", "loan_id")})
+                         {("AUTHOR", "author_id"), ("BOOK", "book_id"), ("PUBLISHER", "publisher_id"), ("CATEGORY", "category_id"), ("MEMBER", "member_id"), ("LOAN", "loan_id"), ("REVIEW", "review_id")})
         rules = self.rows("SELECT DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS "
                           "WHERE CONSTRAINT_SCHEMA = %s AND CONSTRAINT_NAME = 'fk_book_author'", (self.database,))
         self.assertEqual(rules[0]["DELETE_RULE"], "CASCADE")

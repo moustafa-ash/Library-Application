@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pymysql
-from flask import Blueprint, current_app, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request
 
 from .auth import login_required
 from .db import get_connection
@@ -18,16 +18,42 @@ SECTIONS = {
 }
 
 
-def assignment_query(label):
-    content = (Path(__file__).resolve().parents[2] / 'problem2_Queries.sql').read_text(encoding='utf-8')
+LAB5_REPORTS = {
+    'above-average': ('Above the average', [('F2.1', 'Books priced above the library average')]),
+    'never-borrowed': ('Never borrowed', [('F2.2a', 'Books never borrowed'), ('F2.2b', 'Members who never borrowed')]),
+    'best-of-category': ('Best of the category', [
+        ('F2.3a', 'Most expensive books by category'),
+        ('F2.3b', 'Books priced above their category average'),
+    ]),
+    'active-members': ('Active members', [
+        ('F2.4a', 'Average across all members'),
+        ('F2.4a-members', 'Members above the average'),
+        ('F2.4b', 'Authors with borrowed books'),
+    ]),
+    'reviews': ('Reviews', [('F2.5a', 'Book ratings'), ('F2.5b', 'Books rated above the overall average')]),
+    'countries-and-people': ('Countries and people', [
+        ('F2.6a', 'Author and publisher countries'),
+        ('F2.6b', 'Countries with both authors and publishers'),
+        ('F2.6c', 'Countries with authors only'),
+        ('F2.6d', 'Authors and members'),
+    ]),
+}
+
+ROOT = Path(__file__).resolve().parents[2]
+LAB4_SQL = ROOT / 'website/database/lab4_queries.sql'
+LAB5_SQL = ROOT / 'problem2_Queries.sql'
+
+
+def assignment_query(label, source):
+    content = source.read_text(encoding='utf-8')
     return content.split('-- ' + label + '\n', 1)[1].split(';', 1)[0].strip()
 
 
 @reports.get('/<page>')
 @login_required
 def page(page):
-    from flask import abort
-    if page not in SECTIONS and page != 'search':
+    lab5_report = LAB5_REPORTS.get(page)
+    if lab5_report is None and page not in SECTIONS and page != 'search':
         abort(404)
     errors = []
     sections = []
@@ -65,8 +91,10 @@ def page(page):
                     finally:
                         cursor.execute('DEALLOCATE PREPARE search_books')
             else:
-                for label, heading in SECTIONS[page]:
-                    cursor.execute(assignment_query(label))
+                definitions = lab5_report[1] if lab5_report else SECTIONS[page]
+                source = LAB5_SQL if lab5_report else LAB4_SQL
+                for label, heading in definitions:
+                    cursor.execute(assignment_query(label, source))
                     sections.append((heading, cursor.fetchall()))
     except pymysql.MySQLError:
         current_app.logger.exception('Library query failed')
@@ -77,4 +105,5 @@ def page(page):
         if availability in ('available', 'loaned'):
             books = [book for book in books if bool(book['on_loan']) == (availability == 'loaned')]
         return render_template('catalogue.html', books=books, availability=availability)
-    return render_template('reports.html', page=page, sections=sections, categories=categories, errors=errors)
+    return render_template('reports.html', page=page, sections=sections, categories=categories, errors=errors,
+                           report_title=lab5_report[0] if lab5_report else None)

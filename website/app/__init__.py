@@ -12,7 +12,7 @@ from .books import books
 from .config import load_config, validate_config
 from .media import media
 from .quotes import next_quote
-from .reports import reports
+from .reports import LAB5_REPORTS, reports
 
 
 def create_app(test_config=None):
@@ -33,6 +33,7 @@ def create_app(test_config=None):
     app.register_blueprint(authors)
     app.register_blueprint(media)
     app.register_blueprint(reports)
+    app.jinja_env.globals["lab5_reports"] = [(slug, title) for slug, (title, _) in LAB5_REPORTS.items()]
     if app.config.get("MAX_CONTENT_LENGTH") is None:
         app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 

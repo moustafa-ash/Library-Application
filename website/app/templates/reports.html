@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% set title = {'search':'Search books','popular':'Most borrowed','authors':'Authors and books'}.get(page, page|capitalize) %}
+{% set title = report_title or {'search':'Search books','popular':'Most borrowed','authors':'Authors and books'}.get(page, page|capitalize) %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <header class="catalogue-heading"><h1>{{ title }}</h1><a class="button button-outline" href="{{ url_for('home') }}">Home</a></header>
